@@ -1,0 +1,141 @@
+---
+title: Diagrama de classes - Pedacin de Papel (domínio)
+---
+classDiagram
+    direction TB
+
+    class ClienteEntity {
+        -Long id
+        -String nome
+        -String telefone
+        -String email
+        -String notas
+        -boolean ativo
+        -List~PedidoEntity~ pedidos
+        +ClienteEntity(String nome, String telefone, String email, String notas)
+        +alterarDados(String nome, String telefone, String email, String notas) void
+        +ativar() void
+        +inativar() void
+        +adicionarPedido(PedidoEntity pedido) void
+        +removerPedido(PedidoEntity pedido) void
+        +getPedidos() List~PedidoEntity~
+    }
+
+    class PedidoEntity {
+        -Long id
+        -String numeroProtocolo
+        -ClienteEntity cliente
+        -TipoPedido tipo
+        -StatusPedido status
+        -OrigemPedido origem
+        -String descricao
+        -BigDecimal valor
+        -BigDecimal custoMaterial
+        -BigDecimal entrada
+        -LocalDate dataPedido
+        -LocalDate dataEntrega
+        -boolean pago
+        -boolean retrabalho
+        -LocalDateTime dataCriacao
+        -List~PedidoMaterialEntity~ itens
+        -List~HistoricoPedidoEntity~ historico
+        +PedidoEntity(numeroProtocolo, cliente, tipo, origem, descricao, valor, custoMaterial, entrada, dataPedido, dataEntrega, pago, responsavel)
+        +alterarDados(cliente, tipo, origem, descricao, valor, custoMaterial, entrada, dataPedido, dataEntrega, responsavel) void
+        +marcarComoPago(String responsavel) void
+        +desfazerPagamento(String responsavel) void
+        +substituirItens(Map~MaterialEntity, BigDecimal~ novosItens) void
+        +aguardarMaterial(String responsavel) void
+        +voltarParaPendente(String responsavel) void
+        +iniciarProducao(String responsavel) void
+        +concluir(String responsavel) void
+        +entregar(boolean confirmarSaldoPendente, String responsavel) void
+        +reabrirParaRetrabalho(String responsavel) void
+        +prepararExclusao() void
+        +calcularSaldo() BigDecimal
+        +calcularLucro() BigDecimal
+        +isAtrasado(LocalDate hoje) boolean
+        +isAlterado() boolean
+        +getItens() List~PedidoMaterialEntity~
+        +getHistorico() List~HistoricoPedidoEntity~
+    }
+
+    class PedidoMaterialEntity {
+        -Long id
+        -PedidoEntity pedido
+        -MaterialEntity material
+        -BigDecimal quantidade
+        -boolean baixado
+        ~PedidoMaterialEntity(PedidoEntity pedido, MaterialEntity material, BigDecimal quantidade)
+        ~baixarDoEstoque() void
+        ~devolverAoEstoque() void
+    }
+
+    class MaterialEntity {
+        -Long id
+        -String nome
+        -String unidade
+        -BigDecimal quantidadeEstoque
+        -BigDecimal estoqueMinimo
+        -boolean ativo
+        +MaterialEntity(nome, unidade, quantidadeEstoque, estoqueMinimo)
+        +alterarDados(String nome, String unidade, BigDecimal estoqueMinimo) void
+        +debitarEstoque(BigDecimal quantidade) void
+        +reporEstoque(BigDecimal quantidade) void
+        +corrigirEstoque(BigDecimal novaQuantidade) void
+        +calcularDisponivel(BigDecimal reservado) BigDecimal
+        +isAbaixoDoMinimo() boolean
+        +ativar() void
+        +inativar() void
+    }
+
+    class HistoricoPedidoEntity {
+        -Long id
+        -PedidoEntity pedido
+        -String campo
+        -String valorAntigo
+        -String valorNovo
+        -String responsavel
+        -LocalDateTime dataAlteracao
+        +HistoricoPedidoEntity(pedido, campo, valorAntigo, valorNovo, responsavel)
+    }
+
+    class StatusPedido {
+        <<enumeration>>
+        PENDENTE
+        AGUARDANDO_MATERIAL
+        EM_PRODUCAO
+        CONCLUIDO
+        ENTREGUE
+        +getDescricao() String
+        +consomeEstoque() boolean
+        +isFinalizado() boolean
+        +podeIrPara(StatusPedido destino) boolean
+    }
+
+    class TipoPedido {
+        <<enumeration>>
+        PRODUTO_3D
+        IMPRESSO
+        PERSONALIZADO
+        +getDescricao() String
+    }
+
+    class OrigemPedido {
+        <<enumeration>>
+        WHATSAPP
+        INSTAGRAM
+        PRESENCIAL
+        OUTRO
+        +getDescricao() String
+    }
+
+    ClienteEntity "1" -- "0..*" PedidoEntity : realiza
+    PedidoEntity "1" *-- "0..*" PedidoMaterialEntity : itens
+    PedidoEntity "1" *-- "0..*" HistoricoPedidoEntity : historico
+    PedidoMaterialEntity "0..*" --> "1" MaterialEntity : material
+    PedidoEntity ..> StatusPedido : status
+    PedidoEntity ..> TipoPedido : tipo
+    PedidoEntity ..> OrigemPedido : origem
+
+    note for PedidoMaterialEntity "Entidade associativa do N:N Pedido x Material. Guarda a quantidade e se já foi baixada do estoque."
+    note for PedidoEntity "Raiz do agregado. Getters gerados por Lombok (@Getter) foram omitidos. Não existem setters públicos."

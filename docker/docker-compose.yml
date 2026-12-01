@@ -1,0 +1,19 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: pedacin-postgres
+    restart: unless-stopped
+
+    environment:
+      POSTGRES_DB: pedacin
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: 123456
+
+    ports:
+      - "5432:5432"
+
+    volumes:
+      - pedacin_postgres_data:/var/lib/postgresql/data
+
+volumes:
+  pedacin_postgres_data:
